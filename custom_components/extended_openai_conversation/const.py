@@ -327,6 +327,63 @@ SHELL_DENY_PATTERNS = [
     r":\(\)\{.*:\|:.*\}",  # Fork bomb pattern
 ]
 
+# Domains ordered from least to most frequently changing state. Exposed
+# entities are rendered in this order so volatile rows sit at the end of the
+# prompt, preserving the longest possible unchanged prefix for backend prompt
+# caches. Domains not listed fall into the empty placeholder tier near the
+# volatile end. The last tier holds assistant-adjacent entities whose
+# timestamp state changes on every conversation turn.
+ENTITY_VOLATILITY_TIERS: tuple[tuple[str, ...], ...] = (
+    # Inert / config-like: change only on explicit user or automation action
+    (
+        "automation",
+        "scene",
+        "script",
+        "input_boolean",
+        "input_datetime",
+        "input_number",
+        "input_select",
+        "input_text",
+        "date",
+        "datetime",
+        "select",
+        "text",
+        "number",
+        "time",
+    ),
+    # Device states driven by human action, stable between interactions
+    (
+        "alarm_control_panel",
+        "camera",
+        "climate",
+        "cover",
+        "fan",
+        "humidifier",
+        "light",
+        "lock",
+        "remote",
+        "siren",
+        "switch",
+        "update",
+        "valve",
+    ),
+    # Slow environmental cycles (a few state changes per day)
+    ("sun", "weather", "calendar", "zone"),
+    # Presence
+    ("person", "device_tracker"),
+    # Usage-driven bursts (calm when idle, chatty when active)
+    ("media_player", "vacuum", "timer"),
+    # Unknown domains: volatility unknown, so assume noisy to protect the
+    # stable prefix above
+    (),
+    # Timestamp-valued states (change on every use)
+    ("notify", "button", "image", "event"),
+    ("binary_sensor",),
+    ("sensor",),
+    # State updates on every assistant interaction
+    ("conversation", "stt", "tts"),
+)
+
 # File system limits
 FILE_READ_SIZE_LIMIT = 1024 * 1024  # 1 MB
 

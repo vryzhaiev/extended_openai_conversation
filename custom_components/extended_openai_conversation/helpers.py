@@ -19,6 +19,7 @@ from homeassistant.helpers.template import Template
 from .const import (
     DEFAULT_MODEL_CONFIG,
     DEFAULT_TOKEN_PARAM,
+    ENTITY_VOLATILITY_TIERS,
     MODEL_CONFIG_PATTERNS,
     MODEL_TOKEN_PARAMETER_SUPPORT,
 )
@@ -47,8 +48,23 @@ def get_model_config(model: str) -> dict[str, bool]:
     return DEFAULT_MODEL_CONFIG
 
 
+_DOMAIN_TIER: dict[str, int] = {
+    domain: tier
+    for tier, domains in enumerate(ENTITY_VOLATILITY_TIERS)
+    for domain in domains
+}
+# Domains not listed in any tier sort into the empty placeholder tier
+_UNKNOWN_DOMAIN_TIER = ENTITY_VOLATILITY_TIERS.index(())
+
+
+def _entity_sort_key(entity: dict[str, Any]) -> tuple[int, str]:
+    """Sort by volatility tier, then entity_id."""
+    domain = entity["entity_id"].partition(".")[0]
+    return (_DOMAIN_TIER.get(domain, _UNKNOWN_DOMAIN_TIER), entity["entity_id"])
+
+
 def get_exposed_entities(hass: HomeAssistant) -> list[dict[str, Any]]:
-    """Get exposed entities."""
+    """Get exposed entities, ordered stable-first for prompt cache reuse."""
     states = [
         state
         for state in hass.states.async_all()
@@ -72,6 +88,7 @@ def get_exposed_entities(hass: HomeAssistant) -> list[dict[str, Any]]:
                 "aliases": aliases,
             }
         )
+    exposed_entities.sort(key=_entity_sort_key)
     return exposed_entities
 
 
