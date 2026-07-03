@@ -61,8 +61,8 @@ def get_exposed_entities(hass: HomeAssistant) -> list[dict[str, Any]]:
         entity = entity_registry.async_get(entity_id)
 
         aliases: list[str] = []
-        if entity and entity.aliases:
-            aliases = [str(a) for a in entity.aliases]
+        if entity:
+            aliases = er.async_get_entity_aliases(hass, entity)
 
         exposed_entities.append(
             {

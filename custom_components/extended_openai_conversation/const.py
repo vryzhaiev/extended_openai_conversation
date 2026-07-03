@@ -53,9 +53,9 @@ Your workspace is at: {{extended_openai.working_directory()}}
 ## Devices
 Available Devices:
 ```csv
-entity_id,name,state,area_id,aliases
+entity_id,state,area_id,aliases
 {% for entity in extended_openai.exposed_entities() -%}
-{{ entity.entity_id }},{{ entity.name }},{{ entity.state }},{{area_id(entity.entity_id)}},{{entity.aliases | join('/')}}
+{{ entity.entity_id }},{{ entity.state }},{{area_id(entity.entity_id)}},{{entity.aliases | join('|')}}
 {% endfor -%}
 ```
 
